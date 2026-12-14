@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BimboSmart • Diario di Bordo AI</title>
+    <!-- Favicon SVG coordinata per la scheda del browser -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%236366F1'/%3E%3Cstop offset='100%25' stop-color='%23EC4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Cpath d='M32 49c-9-6.5-17-12.5-17-21a9.5 9.5 0 0 1 17-5.8A9.5 9.5 0 0 1 49 28c0 8.5-8 14.5-17 21z' fill='white' opacity='0.95'/%3E%3Ccircle cx='32' cy='27' r='5.5' fill='%236366F1'/%3E%3Cpath d='M48 11l1.8 4.2L54 17l-4.2 1.8L48 23l-1.8-4.2L42 17l4.2-1.8z' fill='%23FDE047'/%3E%3C/svg%3E">
+    <!-- Configurazione PWA per installazione su Android / iOS a schermo intero -->
+    <meta name="theme-color" content="#5B50EC">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="BimboSmart">
+    <link rel="manifest" href='data:application/manifest+json,{"name":"BimboSmart - Diario AI","short_name":"BimboSmart","start_url":".","display":"standalone","background_color":"#F4F6FB","theme_color":"#5B50EC","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%27http://w3.org viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2718%27 fill=%27%235B50EC%27/%3E%3Cpath d=%27M32 49c-9-6.5-17-12.5-17-21a9.5 9.5 0 0 1 17-5.8A9.5 9.5 0 0 1 49 28c0 8.5-8 14.5-17 21z%27 fill=%27white%27/%3E%3C/svg%3E","sizes":"192x192","type":"image/svg+xml"}]}'>
+    <!-- Font moderno Plus Jakarta Sans da Google Fonts -->
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <!-- Script Lucide Icons -->
+    <script src="https://unpkg.com/lucide"></script>
+    <!-- Libreria Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --primary: #5B50EC;
+            --primary-dark: #4338CA;
+            --primary-light: #EEF2FF;
+            --accent: #EC4899;
+            --text: #1E293B;
+            --text-muted: #64748B;
+            --bg: #F4F6FB;
+            --card-bg: #FFFFFF;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+            --shadow-md: 0 8px 24px rgba(91, 80, 236, 0.08);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body {
+            background: radial-gradient(circle at top right, #EEF2FF 0%, #F8FAFC 45%, #FDF2F8 100%);
+            background-attachment: fixed;
+            color: var(--text);
+            padding-bottom: 92px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* ================= REGOLE PER L'ESPORTAZIONE PDF (STAMPA) ================= */
+        @media print {
+            header, .nav-bar, .ai-voice-card, .sponsor-card, button, input, textarea, select, [onclick*="elimina"], [onclick*="aggiungi"] {
+                display: none !important;
+            }
+            .page { display: block !important; opacity: 1 !important; page-break-inside: avoid; }
+            body { background: white !important; color: black !important; padding-bottom: 0 !important; }
+            .container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+            body::before {
+                content: "BIMBOSMART - REPORT CLINICO PEDIATRICO\nDocumento generato autonomamente dai genitori\nPaziente: Leonardo • Stato di salute aggiornato";
+                display: block; text-align: center; font-weight: bold; font-size: 16px;
+                margin-bottom: 25px; padding-bottom: 10px; border-bottom: 2px solid #000; white-space: pre-wrap;
+            }
+            .med-card { border: 1px solid #CCC !important; box-shadow: none !important; page-break-inside: avoid; }
+        }
+
+        /* ================= HEADER CON LOGO E GLASSMORPHISM ================= */
+        header {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            padding: 12px 18px;
+            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03);
+        }
+        .brand-box { display: flex; align-items: center; gap: 10px; }
+        .brand-logo {
+            width: 40px; height: 40px; border-radius: 12px;
+            background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 55%, #EC4899 100%);
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+            flex-shrink: 0;
+        }
+        .brand-title {
+            font-size: 17px; font-weight: 800; letter-spacing: -0.4px;
+            background: linear-gradient(135deg, #312E81 0%, #6366F1 60%, #DB2777 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1.1;
+        }
+        .brand-sub { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+
+        /* ================= RIFINITURE CARD E ASSISTENTE VOCALE ================= */
+        .container { padding: 18px 16px; max-width: 500px; margin: 0 auto; }
+        
+        .ai-voice-card {
+            background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 60%, #DB2777 100%) !important;
+            border-radius: 22px !important;
+            padding: 22px 18px !important;
+            color: white !important;
+            box-shadow: 0 12px 28px rgba(99, 102, 241, 0.28) !important;
+            position: relative;
+            overflow: hidden;
+        }
+        .voice-trigger {
+            background: white !important;
+            color: #5B50EC !important;
+            box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.18), 0 8px 20px rgba(0, 0, 0, 0.15) !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+        }
+        .voice-trigger:active { transform: scale(0.94); }
+
+        .status-card {
+            background: rgba(255, 255, 255, 0.95) !important;
+            border: 1px solid rgba(226, 232, 240, 0.9) !important;
+            border-radius: 18px !important;
+            box-shadow: var(--shadow-sm) !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .status-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md) !important; }
+
+        .nav-bar {
+            background: rgba(255, 255, 255, 0.92) !important;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-top: 1px solid rgba(226, 232, 240, 0.9) !important;
+            box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.04);
+        }
+        .nav-item.active { color: var(--primary) !important; font-weight: 700; }
+        .page { animation: fadeSlide 0.25s ease-out; }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Pagine dell'app (Gestione viste) */
+        .page { display: none; }
+        .page.active { display: block; }
+        
+        /* Schermata OGGI (Home) */
+        .ai-voice-card { background: linear-gradient(135deg, #6366F1, #4F46E5); color: white; padding: 20px; border-radius: 16px; margin-bottom: 20px; box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2); }
+        .ai-voice-card h3 { font-size: 18px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+        .ai-voice-card p { font-size: 13px; opacity: 0.9; margin-bottom: 16px; }
+        .voice-btn-container { display: flex; justify-content: center; }
+        .voice-trigger { background: white; border: none; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--primary); cursor: pointer; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+        .demo-terminal { background: rgba(0,0,0,0.2); border-radius: 8px; padding: 10px; font-size: 12px; margin-top: 12px; display: none; font-style: italic; }
+        .grid-status { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .status-card { background: var(--card-bg); padding: 14px; border-radius: 12px; border: 1px solid #E5E7EB; display: flex; align-items: center; gap: 12px; }
+        .icon-box { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+        .status-details h4 { font-size: 12px; color: var(--text-muted); }
+        .status-details p { font-size: 14px; font-weight: 600; margin-top: 2px; }
+        .sponsor-card { background: #FFFBEB; border: 1px solid #FDE68A; padding: 16px; border-radius: 12px; display: flex; gap: 12px; }
+        .sponsor-content h4 { font-size: 13px; font-weight: 600; color: #78350F; }
+        .sponsor-content p { font-size: 12px; color: #92400E; margin-top: 4px; }
+        .sponsor-tag { background: #FEF3C7; color: #B45309; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; display: inline-block; margin-bottom: 6px; }
+
+        /* Schermata SANITARIO */
+        .section-title { font-size: 16px; font-weight: 600; margin: 20px 0 12px 0; display: flex; align-items: center; gap: 6px; }
+        .chart-placeholder { background: white; border: 1px solid #E5E7EB; border-radius: 12px; padding: 16px; text-align: center; }
+        .chart-sim { height: 120px; display: flex; align-items: flex-end; justify-content: space-between; padding: 10px 20px; background: #FAF5FF; border-radius: 8px; margin-top: 10px; border-left: 2px solid #8B5CF6; border-bottom: 2px solid #8B5CF6; }
+        .chart-bar { width: 25px; background: #C084FC; border-radius: 4px 4px 0 0; font-size: 10px; color: white; padding-top: 4px; font-weight: bold; }
+        .med-card { background: white; border: 1px solid #E5E7EB; border-radius: 12px; padding: 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .med-info h5 { font-size: 14px; font-weight: 600; text-align: left; }
+        .med-info p { font-size: 12px; color: var(--text-muted); text-align: left; }
+        .badge-time { background: #F3F4F6; padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--text); }
+        .btn-pdf { background: var(--text); color: white; width: 100%; border: none; padding: 12px; border-radius: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; margin-top: 15px; }
+
+        /* Barra di Navigazione Inferiore */
+        .nav-bar { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card-bg); border-top: 1px solid #E5E7EB; display: flex; justify-content: space-around; padding: 10px 0; max-width: 500px; margin: 0 auto; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); z-index: 10; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--text-muted); font-size: 11px; text-decoration: none; font-weight: 500; cursor: pointer; background: none; border: none; width: 25%; }
+        .nav-item.active { color: var(--primary); }
+        .nav-item i, .nav-item svg { margin-bottom: 4px; width: 20px; height: 20px; }
+    </style>
+</head>
+<body>
+
+    <!-- Header Centrato con Logo Grande & Multi-Profilo -->
+    <header style="position: relative; flex-direction: column; justify-content: center; gap: 10px; padding: 18px 18px 16px;">
+        <div class="brand-box" style="flex-direction: column; text-align: center; gap: 6px;">
+            <div class="brand-logo" title="BimboSmart AI" style="width: 56px; height: 56px; border-radius: 18px; box-shadow: 0 8px 20px rgba(99, 102, 241, 0.32);">
+                <svg width="34" height="34" viewBox="0 0 64 64" fill="none" xmlns="http://w3.org">
+                    <path d="M32 52C21.5 44.5 13 37.5 13 27.5C13 21.1 18.1 16 24.5 16C28.1 16 31.3 17.7 32 20.3C32.7 17.7 35.9 16 39.5 16C45.9 16 51 21.1 51 27.5C51 37.5 42.5 44.5 32 52Z" fill="white" fill-opacity="0.96"/>
+                    <circle cx="32" cy="27" r="6.2" fill="#5B50EC"/>
+                    <path d="M49 8L51 12.8L55.8 14.8L51 16.8L49 21.6L47 16.8L42.2 14.8L47 12.8L49 8Z" fill="#FDE047"/>
+                </svg>
+            </div>
+            <div>
+                <div class="brand-title" style="font-size: 23px; letter-spacing: -0.5px;">BimboSmart</div>
+                <div class="brand-sub" id="headerSubtitle" style="font-size: 12px; margin-top: 2px;">3 mesi e 12 giorni • Percentile 65°</div>
+            </div>
+        </div>
+
+        <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(248, 250, 252, 0.95); padding: 6px 14px; border-radius: 999px; border: 1px solid #E2E8F0; box-shadow: 0 2px 8px rgba(15,23,42,0.04);">
+            <span id="headerAvatar" style="font-size: 16px;">👶</span>
+            <select id="selettoreProfilo" onchange="cambiaProfilo(this.value)" style="font-size: 14px; font-weight: 700; color: var(--text); background: transparent; border: none; outline: none; cursor: pointer;">
+                <!-- Popolato da JavaScript -->
+            </select>
+            <button onclick="creaNuovoProfilo()" title="Aggiungi bambino" style="background: linear-gradient(135deg, #6366F1, #8B5CF6); color: white; border: none; width: 22px; height: 22px; border-radius: 50%; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; box-shadow: 0 2px 6px rgba(99,102,241,0.3);">+</button>
+        </div>
+    </header>
+
+    <div class="container">
+
+        <!-- ================= PAGINA 1: OGGI ================= -->
+        <div id="page-oggi" class="page active">
+            <div class="ai-voice-card">
+                <h3><i data-lucide="sparkles"></i> Assistente Mani Libere</h3>
+                <p>Tocca per registrare a voce. Es: "Ha mangiato 120ml di latte ora e fatto un pisolino".</p>
+                <div class="voice-btn-container">
+                    <button class="voice-trigger" id="voiceBtn">
+                        <i data-lucide="mic" id="micIcon" style="width: 28px; height: 28px;"></i>
+                    </button>
+                </div>
+                <div class="demo-terminal" id="demoTerminal">
+                    ✨ <b>IA sta registrando un dato:</b> <span id="transcriptionText">...</span>
+                </div>
+            </div>
+
+            <h3 style="font-size: 15px; margin-bottom: 12px; font-weight: 600; text-align: left;">Oggi a colpo d'occhio</h3>
+            <div class="grid-status">
+                <div class="status-card">
+                    <div class="icon-box" style="background: #E0E7FF; color: #4F46E5;"><i data-lucide="baby"></i></div>
+                    <div class="status-details">
+                        <h4>Ultimo Pasto</h4>
+                        <p id="pastoTime">14:30 (120ml)</p>
+                    </div>
+                </div>
+                <div class="status-card">
+                    <div class="icon-box" style="background: #FEF3C7; color: #D97706;"><i data-lucide="moon"></i></div>
+                    <div class="status-details">
+                        <h4>Sonno Totale</h4>
+                        <p id="sonnoTotaleText">2h 15m oggi</p>
+                    </div>
+                </div>
+                <div class="status-card">
+                    <div class="icon-box" style="background: #E0F2FE; color: #0284C7;"><i data-lucide="droplet"></i></div>
+                    <div class="status-details">
+                        <h4>Pannolini</h4>
+                        <p id="pannolinoStatus">4 modificati (Ok)</p>
+                    </div>
+                </div>
+                <div class="status-card">
+                    <div class="icon-box" style="background: #FEE2E2; color: #DC2626;"><i data-lucide="thermometer"></i></div>
+                    <div class="status-details">
+                        <h4>Temperatura</h4>
+                        <p id="temperaturaStatus">36.6 °C (10:00)</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CRONOMETRO SONNO / POPPATA -->
+            <div style="background: white; border: 1px solid #E5E7EB; border-radius: 14px; padding: 14px; margin-top: 16px; text-align: left; box-shadow: 0 2px 6px rgba(0,0,0,0.03);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <span style="font-size: 13px; font-weight: 600; color: #1F2937;">⏱️ Cronometro Attività</span>
+                    <select id="tipoCronometro" style="font-size: 12px; padding: 4px 8px; border-radius: 6px; border: 1px solid #D1D5DB; background: #F9FAFB;">
+                        <option value="Poppata">🍼 Poppata</option>
+                        <option value="Sonno">💤 Sonno / Pisolino</option>
+                    </select>
+                </div>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                    <div id="displayCronometro" style="font-size: 22px; font-weight: 700; font-family: monospace; color: #4F46E5; letter-spacing: 1px;">00:00:00</div>
+                    <div style="display: flex; gap: 6px;">
+                        <button onclick="avviaPausaCronometro()" id="btnStartCrono" style="padding: 8px 12px; font-size: 12px; font-weight: 600; border-radius: 8px; border: none; background: #4F46E5; color: white; cursor: pointer;">Avvia</button>
+                        <button onclick="salvaEResettaCronometro()" id="btnSaveCrono" style="padding: 8px 12px; font-size: 12px; font-weight: 600; border-radius: 8px; border: 1px solid #10B981; background: #ECFDF5; color: #059669; cursor: pointer;">Salva</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CRONOLOGIA GIORNALIERA -->
+            <div style="background: white; border: 1px solid #E5E7EB; border-radius: 14px; padding: 14px; margin-top: 16px; text-align: left; box-shadow: 0 2px 6px rgba(0,0,0,0.03);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <span style="font-size: 13px; font-weight: 600; color: #1F2937;">📋 Cronologia Giornaliera</span>
+                    <button onclick="svuotaCronologiaOggi()" style="font-size: 11px; color: #9CA3AF; background: none; border: none; cursor: pointer; text-decoration: underline;">Pulisci</button>
+                </div>
+                <div id="listaCronologiaOggi" style="max-height: 170px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; font-size: 12px;">
+                    <div style="color: #9CA3AF; text-align: center; padding: 10px 0;">Nessuna attività registrata oggi.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= PAGINA 2: SANITARIO ================= -->
+        <div id="page-sanitario" class="page">
+            <div class="section-title"><i data-lucide="trending-up" style="color: #8B5CF6;"></i> Curve di Crescita (Peso)</div>
+            <div class="chart-placeholder" style="text-align: left;">
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">Andamento del peso registrato nel tempo:</p>
+                
+                <!-- Contenitore per il vero grafico interattivo -->
+                <div style="position: relative; height: 180px; width: 100%; margin-bottom: 14px;">
+                    <canvas id="graficoPesoCanvas"></canvas>
+                </div>
+
+                <!-- Form rapido per aggiungere una nuova pesata -->
+                <div style="display: flex; gap: 8px; border-top: 1px solid #F3F4F6; padding-top: 12px;">
+                    <input type="text" id="inputEtichettaPeso" placeholder="Periodo (es. Mese 4)" style="flex: 1; padding: 8px 10px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 12px; outline: none;">
+                    <input type="number" step="0.1" id="inputValorePeso" placeholder="Kg (es. 6.8)" style="width: 95px; padding: 8px 10px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 12px; outline: none;">
+                    <button onclick="aggiungiNuovoPeso()" style="background: #8B5CF6; color: white; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 12px; cursor: pointer;">+ Kg</button>
+                </div>
+            </div>
+
+            <div class="section-title"><i data-lucide="pill" style="color: #EF4444;"></i> Terapie e Farmaci in corso</div>
+            
+            <!-- Form di inserimento rapido farmaci -->
+            <div style="background: white; border: 1px solid #E5E7EB; border-radius: 12px; padding: 14px; margin-bottom: 12px;">
+                <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                    <input type="text" id="inputNomeFarmaco" placeholder="Nome farmaco (es. Tachipirina)" style="flex: 2; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 13px; outline: none;">
+                    <input type="text" id="inputOrarioFarmaco" placeholder="Quando (es. Mattina)" style="flex: 1; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 13px; outline: none;">
+                </div>
+                <input type="text" id="inputNoteFarmaco" placeholder="Note o dosaggio (es. 4 gocce al bisogno)" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 13px; margin-bottom: 8px; outline: none;">
+                <button onclick="aggiungiNuovoFarmaco()" style="background: #8B5CF6; color: white; border: none; width: 100%; padding: 10px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;">
+                    <i data-lucide="plus" style="width: 16px; height: 16px;"></i> Aggiungi alla Terapia
+                </button>
+            </div>
+
+            <!-- Contenitore dinamico dove JavaScript stamperà la lista dei farmaci -->
+            <div id="listaFarmaciDinamica"></div>
+
+            <div class="section-title"><i data-lucide="file-text" style="color: var(--success);"></i> Condivisione Pediatra</div>
+            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px; text-align: left;">Genera un report pulito ed esportabile da inviare direttamente su WhatsApp al medico curante.</p>
+            <button class="btn-pdf" onclick="esportaReportClinico()">
+                <i data-lucide="share-2"></i> Esporta Report Clinico (PDF)
+            </button>
+        </div>
+
+       <!-- ================= PAGINA 3: RICORDI ================= -->
+        <div id="page-ricordi" class="page">
+            <div class="section-title"><i data-lucide="heart" style="color: #EF4444;"></i> Le Prime Volte di <span id="nomeBimboRicordi">Leonardo</span></div>
+            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 15px; text-align: left;">Cattura e ricorda i momenti indimenticabili dello sviluppo del tuo bambino.</p>
+            
+            <!-- NUOVO: Form di inserimento rapido ricordi -->
+            <div style="background: white; border: 1px solid #E5E7EB; border-radius: 12px; padding: 14px; margin-bottom: 20px;">
+                <input type="text" id="inputTitoloRicordo" placeholder="Cosa è successo? (es. Primo dentino!)" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 13px; margin-bottom: 8px; outline: none;">
+                <textarea id="inputDescRicordo" placeholder="Racconta brevemente questo momento magico..." style="width: 100%; height: 60px; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 13px; margin-bottom: 8px; outline: none; resize: none; font-family: inherit;"></textarea>
+                <button onclick="aggiungiNuovoRicordo()" style="background: #EF4444; color: white; border: none; width: 100%; padding: 10px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;">
+                    <i data-lucide="plus-circle" style="width: 16px; height: 16px;"></i> Salva nei Ricordi
+                </button>
+            </div>
+
+            <!-- Contenitore della linea temporale (La spalla grigia verticale) -->
+            <div style="position: relative; border-left: 2px solid #E5E7EB; margin-left: 10px; padding-left: 20px; text-align: left;" id="timelineRicordiDinamica">
+                <!-- JavaScript stamperà qui i ricordi -->
+            </div>
+        </div>
+
+    <!-- ================= PAGINA 4: FAMIGLIA ================= -->
+        <div id="page-family" class="page">
+            <div class="section-title"><i data-lucide="users" style="color: #3B82F6;"></i> Sincronizzazione Famiglia</div>
+            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 20px; text-align: left;">Connetti l'app con il partner, i nonni o la babysitter per aggiornare il diario insieme in tempo reale.</p>
+            
+            <div style="background: #EFF6FF; border: 1px dashed #3B82F6; padding: 20px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
+                <span style="font-size: 11px; color: #1D4ED8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Il tuo Codice Famiglia Univoco</span>
+                <h3 style="font-size: 28px; color: #1E40AF; letter-spacing: 4px; margin: 8px 0; font-weight: 800;">LEO-942X</h3>
+                <p style="font-size: 11px; color: var(--text-muted);">Condividi questo codice per unire un nuovo dispositivo a questo diario.</p>
+            </div>
+
+            <!-- NUOVO: SEZIONE BACKUP DATI -->
+            <div class="section-title"><i data-lucide="database" style="color: #10B981;"></i> Salvataggio e Ripristino Dati</div>
+            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; text-align: left;">Scarica una copia di sicurezza di tutti i dati inseriti (farmaci, timeline, ricordi) o ripristinali da un file precedente.</p>
+            <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                <button onclick="esportaDatiJSON()" style="flex: 1; background: #10B981; color: white; border: none; padding: 10px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                    <i data-lucide="download" style="width: 16px; height: 16px;"></i> Esporta Backup
+                </button>
+                <button onclick="document.getElementById('fileImport').click()" style="flex: 1; background: var(--text-muted); color: white; border: none; padding: 10px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                    <i data-lucide="upload" style="width: 16px; height: 16px;"></i> Importa Backup
+                </button>
+                <input type="file" id="fileImport" accept=".json" onchange="importaDatiJSON(event)" style="display: none;">
+            </div>
+
+            <div class="section-title" style="font-size: 14px; margin-top: 10px;">Membri Attivi (Sincronizzati)</div>
+            
+            <div class="med-card" style="margin-bottom: 8px;">
+                <div class="med-info">
+                    <h5>Mamma (Tu)</h5>
+                    <p style="color: var(--success); font-weight: 500;">● Online ora</p>
+                </div>
+                <div class="badge-time" style="background: #E0F2FE; color: #0369A1;">Proprietario</div>
+            </div>
+
+            <div class="med-card" style="margin-bottom: 8px;">
+                <div class="med-info">
+                    <h5>Papà (Marco)</h5>
+                    <p>Ultimo inserimento: Oggi alle 14:30</p>
+                </div>
+                <div class="badge-time">Sincronizzato</div>
+            </div>
+
+            <div class="med-card" style="background: #F9FAFB; border-style: dashed;">
+                <div class="med-info">
+                    <h5 style="color: var(--text-muted);">Babysitter / Nonni</h5>
+                    <p>Nessun account secondario collegato</p>
+                </div>
+                <button style="background: #3B82F6; color: white; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;" onclick="alert('Inquadra il QR Code sul secondo telefono per collegare istantaneamente la Babysitter!')">Invia Invito</button>
+            </div>
+        </div>
+
+    </div> <!-- Fine div container -->
+
+    <!-- BARRA DI NAVIGAZIONE COMPLETA -->
+    <nav class="nav-bar">
+        <button class="nav-item active" onclick="switchPage('oggi', this)"><i data-lucide="home"></i>Oggi</button>
+        <button class="nav-item" onclick="switchPage('sanitario', this)"><i data-lucide="activity"></i>Sanitario</button>
+        <button class="nav-item" onclick="switchPage('ricordi', this)"><i data-lucide="heart"></i>Ricordi</button>
+        <button class="nav-item" onclick="switchPage('family', this)"><i data-lucide="users"></i>Famiglia</button>
+    </nav>
+
+    <!-- LOGICA DI FUNZIONAMENTO (JAVASCRIPT) -->
+    <!-- LOGICA DI FUNZIONAMENTO (JAVASCRIPT) -->
+    <script>
+        // --- GESTIONE MULTI-PROFILO E LOCALSTORAGE ---
+        const datiLeonardoIniziali = {
+            nome: "Leonardo",
+            sottotitolo: "3 mesi e 12 giorni • Percentile 65°",
+            avatar: "👶",
+            stato: JSON.parse(localStorage.getItem('bimboSmart_data')) || {
+                ultimoPasto: "14:30 (120ml)",
+                pannoliniModificati: "4 modificati (Ok)",
+                temperaturaBimbo: "36.6 °C (10:00)"
+            },
+            farmaci: JSON.parse(localStorage.getItem('bimboSmart_farmaci')) || [
+                { id: 1, nome: "Vitamina D3 (Ditrevit)", orario: "Mattina", note: "Dosaggio: 4 gocce al giorno" },
+                { id: 2, nome: "Tachipirina Gocce", orario: "Al bisogno", note: "Solo se febbre > 38.5°" }
+            ],
+            ricordi: JSON.parse(localStorage.getItem('bimboSmart_ricordi')) || [
+                { id: 1, quando: "IERI", titolo: "Primo sorriso intenzionale! 😍", note: "Mentre il papà gli faceva le boccacce dopo il bagnetto. Un momento magico." },
+                { id: 2, quando: "2 SETTIMANE FA", titolo: "Primo bagnetto a casa 🛁", note: "All'inizio era un po' spaventato, poi si è rilassato tantissimo con l'acqua calda." }
+            ],
+            pesi: [
+                { etichetta: "Nascita", kg: 3.4 },
+                { etichetta: "Mese 1", kg: 4.5 },
+                { etichetta: "Mese 2", kg: 5.8 },
+                { etichetta: "Mese 3", kg: 6.4 }
+            ]
+        };
+
+        let databaseProfili = JSON.parse(localStorage.getItem('bimboSmart_profili')) || {
+            "leo_1": datiLeonardoIniziali
+        };
+        let profiloAttivoId = localStorage.getItem('bimboSmart_profilo_attivo') || "leo_1";
+
+        let statoApp = databaseProfili[profiloAttivoId].stato;
+        let listaFarmaci = databaseProfili[profiloAttivoId].farmaci;
+        let listaRicordi = databaseProfili[profiloAttivoId].ricordi;
+        let listaPesi = databaseProfili[profiloAttivoId].pesi || [];
+        
+        if (profiloAttivoId === "leo_1" && listaPesi.length === 0) {
+            listaPesi = datiLeonardoIniziali.pesi;
+        }
+        
+        let istanzaGraficoPeso = null;
+
+        function salvaDatabaseCompleto() {
+            databaseProfili[profiloAttivoId].stato = statoApp;
+            databaseProfili[profiloAttivoId].farmaci = listaFarmaci;
+            databaseProfili[profiloAttivoId].ricordi = listaRicordi;
+            databaseProfili[profiloAttivoId].pesi = listaPesi;
+            localStorage.setItem('bimboSmart_profili', JSON.stringify(databaseProfili));
+            localStorage.setItem('bimboSmart_profilo_attivo', profiloAttivoId);
+        }
+
+        function aggiornaSelettoreHeader() {
+            const select = document.getElementById('selettoreProfilo');
+            const subtitle = document.getElementById('headerSubtitle');
+            const avatar = document.getElementById('headerAvatar');
+            const nomeRicordi = document.getElementById('nomeBimboRicordi');
+            
+            if (!select) return;
+            select.innerHTML = '';
+            
+            Object.keys(databaseProfili).forEach(id => {
+                const option = document.createElement('option');
+                option.value = id;
+                option.text = databaseProfili[id].nome;
+                if (id === profiloAttivoId) option.selected = true;
+                select.appendChild(option);
+            });
+
+            const profiloCorrente = databaseProfili[profiloAttivoId];
+            if (subtitle) subtitle.innerText = profiloCorrente.sottotitolo;
+            if (avatar) avatar.innerText = profiloCorrente.avatar;
+            if (nomeRicordi) nomeRicordi.innerText = profiloCorrente.nome;
+        }
+
+        window.cambiaProfilo = function(nuovoId) {
+            salvaDatabaseCompleto();
+            profiloAttivoId = nuovoId;
+            statoApp = databaseProfili[profiloAttivoId].stato;
+            listaFarmaci = databaseProfili[profiloAttivoId].farmaci;
+            listaRicordi = databaseProfili[profiloAttivoId].ricordi;
+            listaPesi = databaseProfili[profiloAttivoId].pesi || [];
+            localStorage.setItem('bimboSmart_profilo_attivo', profiloAttivoId);
+            applicaStatoAInterfaccia();
+        };
+
+        window.creaNuovoProfilo = function() {
+            const nome = prompt("Inserisci il nome del bambino/a (es. Sofia):");
+            if (!nome || !nome.trim()) return;
+            const info = prompt("Inserisci età o nota (es. 1 mese • Percentile 50°):", "Nuovo profilo");
+            
+            const nuovoId = "bimbo_" + Date.now();
+            databaseProfili[nuovoId] = {
+                nome: nome.trim(),
+                sottotitolo: info ? info.trim() : "Diario attivo",
+                avatar: "🧒",
+                stato: {
+                    ultimoPasto: "Nessun dato oggi",
+                    pannoliniModificati: "0 modificati",
+                    temperaturaBimbo: "36.5 °C"
+                },
+                farmaci: [],
+                ricordi: [],
+                pesi: []
+            };
+            
+            cambiaProfilo(nuovoId);
+            alert(`Profilo di ${nome.trim()} creato e attivato!`);
+        };
+
+        const pastoTime = document.getElementById('pastoTime');
+        const pannolinoStatus = document.getElementById('pannolinoStatus');
+        let temperaturaStatus = document.querySelector('.status-card:nth-child(4) p');
+        if (!temperaturaStatus) {
+            const paragrafi = document.querySelectorAll('.status-card p');
+            paragrafi.forEach(p => { if(p.innerText.includes('°C')) temperaturaStatus = p; });
+        }
+
+        function aggiornaGraficaFarmaci() {
+            const contenitore = document.getElementById('listaFarmaciDinamica');
+            if (!contenitore) return;
+            contenitore.innerHTML = '';
+            if (listaFarmaci.length === 0) {
+                contenitore.innerHTML = `<p style="font-size: 13px; color: var(--text-muted); text-align: center; padding: 16px; background: white; border-radius: 12px; border: 1px dashed #D1D5DB;">Nessun farmaco in corso.</p>`;
+                return;
+            }
+            listaFarmaci.forEach(farmaco => {
+                const card = document.createElement('div');
+                card.className = 'med-card';
+                card.style.borderLeft = farmaco.orario.toLowerCase().includes('bisogno') ? '4px solid var(--warning)' : '4px solid #8B5CF6';
+                card.innerHTML = `
+                    <div class="med-info"><h5>${farmaco.nome}</h5><p>${farmaco.note}</p></div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span class="badge-time">${farmaco.orario}</span>
+                        <button onclick="eliminaFarmaco(${farmaco.id})" style="background: none; border: none; color: #EF4444; cursor: pointer; display: flex; align-items: center;"><i data-lucide="trash-2" style="width: 16px; height: 16px;"></i></button>
+                    </div>`;
+                contenitore.appendChild(card);
+            });
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        window.aggiungiNuovoFarmaco = function() {
+            const nomeInput = document.getElementById('inputNomeFarmaco');
+            const orarioInput = document.getElementById('inputOrarioFarmaco');
+            const noteInput = document.getElementById('inputNoteFarmaco');
+            if (!nomeInput || !nomeInput.value.trim()) return alert("Inserisci il nome del farmaco!");
+            listaFarmaci.push({ id: Date.now(), nome: nomeInput.value.trim(), orario: orarioInput.value.trim() || "Generico", note: noteInput.value.trim() || "Nessuna nota" });
+            salvaDatabaseCompleto();
+            nomeInput.value = ''; orarioInput.value = ''; noteInput.value = '';
+            aggiornaGraficaFarmaci();
+        };
+
+        window.eliminaFarmaco = function(id) {
+            listaFarmaci = listaFarmaci.filter(f => f.id !== id);
+            salvaDatabaseCompleto();
+            aggiornaGraficaFarmaci();
+        };
+
+        function aggiornaGraficaRicordi() {
+            const contenitore = document.getElementById('timelineRicordiDinamica');
+            if (!contenitore) return;
+            contenitore.innerHTML = '';
+            if (listaRicordi.length === 0) {
+                contenitore.innerHTML = `<p style="font-size: 13px; color: var(--text-muted); padding: 10px 0;">Nessun ricordo registrato.</p>`;
+                return;
+            }
+            listaRicordi.forEach(ricordo => {
+                const elemento = document.createElement('div');
+                elemento.style.cssText = "margin-bottom: 24px; position: relative;";
+                elemento.innerHTML = `
+                    <div style="position: absolute; left: -25px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: #EF4444;"></div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">${ricordo.quando}</span>
+                        <button onclick="eliminaRicordo(${ricordo.id})" style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 2px;"><i data-lucide="x" style="width: 14px; height: 14px;"></i></button>
+                    </div>
+                    <h5 style="font-size: 14px; font-weight: 600; margin-top: 2px;">${ricordo.titolo}</h5>
+                    <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">${ricordo.note}</p>
+                `;
+                contenitore.appendChild(elemento);
+            });
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        window.aggiungiNuovoRicordo = function() {
+            const titoloInput = document.getElementById('inputTitoloRicordo');
+            const descInput = document.getElementById('inputDescRicordo');
+            if (!titoloInput || !titoloInput.value.trim()) return alert("Inserisci un titolo!");
+            const dataOggi = new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+            listaRicordi.unshift({ id: Date.now(), quando: dataOggi, titolo: titoloInput.value.trim(), note: descInput.value.trim() || "Nessun dettaglio." });
+            salvaDatabaseCompleto();
+            titoloInput.value = ''; descInput.value = '';
+            aggiornaGraficaRicordi();
+        };
+
+        window.eliminaRicordo = function(id) {
+            listaRicordi = listaRicordi.filter(r => r.id !== id);
+            salvaDatabaseCompleto();
+            aggiornaGraficaRicordi();
+        };
+
+        // --- GRAFICI INTERATTIVI PESO E FEBBRE CON CHART.JS ---
+        let graficoAttivo = 'peso';
+        let istanzaGrafico = null;
+
+        if (!statoApp.storicoTemperature) {
+            statoApp.storicoTemperature = [
+                { data: "12 Dic", temp: 36.6 },
+                { data: "13 Dic", temp: 36.8 },
+                { data: "14 Dic", temp: 36.6 }
+            ];
+        }
+
+        function disegnaGraficoAttivo() {
+            const ctx = document.getElementById('graficoPesoCanvas');
+            if (!ctx) return;
+            if (typeof Chart === 'undefined') {
+                console.warn("Chart.js non caricato: controlla la connessione internet o il tag <script> nel <head>.");
+                return;
+            }
+
+            if (istanzaGrafico) {
+                istanzaGrafico.destroy();
+            }
+
+            const isPeso = (graficoAttivo === 'peso');
+            const sorgenteDati = isPeso ? (statoApp.pesi || listaPesi || []) : (statoApp.storicoTemperature || []);
+
+            const etichette = sorgenteDati.map(item => isPeso ? item.etichetta : item.data);
+            const valori = sorgenteDati.map(item => isPeso ? item.kg : item.temp);
+
+            istanzaGrafico = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: etichette,
+                    datasets: [{
+                        label: isPeso ? 'Peso (kg)' : 'Temperatura (°C)',
+                        data: valori,
+                        borderColor: isPeso ? '#8B5CF6' : '#EF4444',
+                        backgroundColor: isPeso ? 'rgba(139, 92, 246, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                        borderWidth: 3,
+                        pointBackgroundColor: isPeso ? '#4F46E5' : '#DC2626',
+                        pointRadius: 5,
+                        fill: true,
+                        tension: 0.35
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            suggestedMin: isPeso ? undefined : 35.5,
+                            suggestedMax: isPeso ? undefined : 40.0,
+                            grid: { color: '#F3F4F6' }
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        window.aggiungiNuovoPeso = function() {
+            const etichettaInput = document.getElementById('inputEtichettaPeso');
+            const valoreInput = document.getElementById('inputValorePeso');
+            const val = parseFloat(valoreInput.value.replace(',', '.'));
+
+            if (graficoAttivo === 'peso') {
+                if (!etichettaInput.value.trim() || isNaN(val) || val <= 0) {
+                    return alert("Inserisci un periodo valido e il peso in kg (es. 6.8)!");
+                }
+                const targetPesi = statoApp.pesi || listaPesi;
+                targetPesi.push({ etichetta: etichettaInput.value.trim(), kg: val });
+            } else {
+                if (!etichettaInput.value.trim() || isNaN(val) || val < 34 || val > 43) {
+                    return alert("Inserisci data/ora e una temperatura valida in °C (es. 37.5)!");
+                }
+                statoApp.storicoTemperature.push({ data: etichettaInput.value.trim(), temp: val });
+            }
+
+            salvaDatabaseCompleto();
+            etichettaInput.value = '';
+            valoreInput.value = '';
+            disegnaGraficoAttivo();
+        };
+
+        function gestisciPannelloGrafici() {
+            if (!document.getElementById('switchGrafici')) {
+                const tabs = document.createElement('div');
+                tabs.id = 'switchGrafici';
+                tabs.style.cssText = "display: flex; gap: 8px; margin-bottom: 12px;";
+                tabs.innerHTML = `
+                    <button onclick="cambiaGrafico('peso')" id="btnGraficoPeso" style="flex: 1; padding: 6px; font-size: 11px; font-weight: 600; border-radius: 6px; border: 1px solid #8B5CF6; background: #8B5CF6; color: white; cursor: pointer;">⚖️ Peso</button>
+                    <button onclick="cambiaGrafico('febbre')" id="btnGraficoFebbre" style="flex: 1; padding: 6px; font-size: 11px; font-weight: 600; border-radius: 6px; border: 1px solid #E5E7EB; background: white; color: var(--text-muted); cursor: pointer;">🌡️ Febbre</button>
+                `;
+                const placeholder = document.querySelector('.chart-placeholder');
+                if (placeholder) placeholder.insertBefore(tabs, placeholder.firstChild);
+            }
+            disegnaGraficoAttivo();
+        }
+
+        window.cambiaGrafico = function(tipo) {
+            graficoAttivo = tipo;
+            const btnPeso = document.getElementById('btnGraficoPeso');
+            const btnFebbre = document.getElementById('btnGraficoFebbre');
+            const inputEtichetta = document.getElementById('inputEtichettaPeso');
+            const inputValore = document.getElementById('inputValorePeso');
+
+            if (tipo === 'peso') {
+                if (btnPeso) { btnPeso.style.background = "#8B5CF6"; btnPeso.style.color = "white"; btnPeso.style.borderColor = "#8B5CF6"; }
+                if (btnFebbre) { btnFebbre.style.background = "white"; btnFebbre.style.color = "var(--text-muted)"; btnFebbre.style.borderColor = "#E5E7EB"; }
+                if (inputEtichetta) inputEtichetta.placeholder = "Periodo (es. Mese 4)";
+                if (inputValore) inputValore.placeholder = "Kg (es. 6.8)";
+            } else {
+                if (btnFebbre) { btnFebbre.style.background = "#EF4444"; btnFebbre.style.color = "white"; btnFebbre.style.borderColor = "#EF4444"; }
+                if (btnPeso) { btnPeso.style.background = "white"; btnPeso.style.color = "var(--text-muted)"; btnPeso.style.borderColor = "#E5E7EB"; }
+                if (inputEtichetta) inputEtichetta.placeholder = "Data/Ora (es. 14 Dic 18:00)";
+                if (inputValore) inputValore.placeholder = "°C (es. 37.8)";
+            }
+            disegnaGraficoAttivo();
+        };
+
+        function applicaStatoAInterfaccia() {
+            aggiornaSelettoreHeader();
+            if (pastoTime) pastoTime.innerText = statoApp.ultimoPasto;
+            if (pannolinoStatus) pannolinoStatus.innerText = statoApp.pannoliniModificati;
+            const tempEl = document.getElementById('temperaturaStatus');
+            if (tempEl) tempEl.innerText = statoApp.temperaturaBimbo;
+            const sonnoEl = document.getElementById('sonnoTotaleText');
+            if (sonnoEl && statoApp.sonnoTotale) sonnoEl.innerText = statoApp.sonnoTotale;
+            aggiornaGraficaCronologia();
+            aggiornaGraficaFarmaci();
+            aggiornaGraficaRicordi();
+            gestisciPannelloGrafici();
+        }
+
+        // --- GESTIONE CRONOMETRO E CRONOLOGIA GIORNALIERA ---
+        let timerCronometro = null;
+        let secondiCronometro = 0;
+        let cronometroAttivo = false;
+
+        function formattaTempoCrono(secTot) {
+            const h = String(Math.floor(secTot / 3600)).padStart(2, '0');
+            const m = String(Math.floor((secTot % 3600) / 60)).padStart(2, '0');
+            const s = String(secTot % 60).padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        window.avviaPausaCronometro = function() {
+            const btn = document.getElementById('btnStartCrono');
+            if (!cronometroAttivo) {
+                cronometroAttivo = true;
+                if (btn) { btn.innerText = "Pausa"; btn.style.background = "#D97706"; }
+                timerCronometro = setInterval(() => {
+                    secondiCronometro++;
+                    const disp = document.getElementById('displayCronometro');
+                    if (disp) disp.innerText = formattaTempoCrono(secondiCronometro);
+                }, 1000);
+            } else {
+                cronometroAttivo = false;
+                clearInterval(timerCronometro);
+                if (btn) { btn.innerText = "Riprendi"; btn.style.background = "#4F46E5"; }
+            }
+        };
+
+        window.salvaEResettaCronometro = function() {
+            if (secondiCronometro === 0) return alert("Avvia prima il cronometro per registrare una durata!");
+            clearInterval(timerCronometro);
+            cronometroAttivo = false;
+
+            const tipo = document.getElementById('tipoCronometro').value;
+            const minuti = Math.max(1, Math.round(secondiCronometro / 60));
+            const durataTesto = secondiCronometro < 60 ? `${secondiCronometro} sec` : `${minuti} min`;
+            const oraAttuale = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+
+            if (tipo === 'Poppata') {
+                statoApp.ultimoPasto = `${oraAttuale} (${durataTesto})`;
+                aggiungiEventoCronologia('🍼', `Poppata cronometrata (${durataTesto})`, oraAttuale);
+            } else {
+                statoApp.sonnoTotale = `${durataTesto} (ultimo pisolino)`;
+                aggiungiEventoCronologia('💤', `Sonno / Pisolino (${durataTesto})`, oraAttuale);
+            }
+
+            secondiCronometro = 0;
+            const disp = document.getElementById('displayCronometro');
+            const btn = document.getElementById('btnStartCrono');
+            if (disp) disp.innerText = "00:00:00";
+            if (btn) { btn.innerText = "Avvia"; btn.style.background = "#4F46E5"; }
+
+            applicaStatoAInterfaccia();
+            salvaDatabaseCompleto();
+        };
+
+        function aggiungiEventoCronologia(icona, descrizione, orario) {
+            if (!statoApp.cronologiaOggi) statoApp.cronologiaOggi = [];
+            statoApp.cronologiaOggi.unshift({ icona, descrizione, orario });
+            aggiornaGraficaCronologia();
+        }
+
+        function aggiornaGraficaCronologia() {
+            const contenitore = document.getElementById('listaCronologiaOggi');
+            if (!contenitore) return;
+            const lista = statoApp.cronologiaOggi || [];
+            if (lista.length === 0) {
+                contenitore.innerHTML = `<div style="color: #9CA3AF; text-align: center; padding: 10px 0;">Nessuna attività registrata oggi.</div>`;
+                return;
+            }
+            contenitore.innerHTML = lista.map(ev => `
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: #F9FAFB; border-radius: 8px; border: 1px solid #F3F4F6;">
+                    <span>${ev.icona} <strong style="color: #374151;">${ev.descrizione}</strong></span>
+                    <span style="color: #6B7280; font-size: 11px;">${ev.orario}</span>
+                </div>
+            `).join('');
+        }
+
+        window.svuotaCronologiaOggi = function() {
+            if (confirm("Vuoi pulire la cronologia di oggi?")) {
+                statoApp.cronologiaOggi = [];
+                aggiornaGraficaCronologia();
+                salvaDatabaseCompleto();
+            }
+        };
+
+        function salvaStatoInLocale() {
+            salvaDatabaseCompleto();
+        }
+
+        // --- NAVIGAZIONE TRA LE PAGINE ---
+        window.switchPage = function(pageId, button) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            const targetPage = document.getElementById('page-' + pageId);
+            if (targetPage) targetPage.classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+            if (button) button.classList.add('active');
+            if (pageId === 'sanitario') gestisciPannelloGrafici();
+        };
+
+        // --- REALE GENERAZIONE REPORT CLINICO PDF ---
+        window.esportaReportClinico = function() {
+            window.print();
+        };
+
+        // --- ESPORTAZIONE REALE IN FILE JSON (MULTI-PROFILO) ---
+        window.esportaDatiJSON = function() {
+            salvaDatabaseCompleto();
+            const backupCompleto = {
+                versione: "2.0-multiprofilo",
+                profili: databaseProfili,
+                profiloAttivo: profiloAttivoId
+            };
+
+            const stringData = JSON.stringify(backupCompleto, null, 2);
+            const blob = new Blob([stringData], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `BimboSmart_Backup_${new Date().toISOString().slice(0,10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        };
+
+        // --- IMPORTAZIONE REALE DAL FILE JSON (MULTI-PROFILO) ---
+        window.importaDatiJSON = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const datiCaricati = JSON.parse(e.target.result);
+                    
+                    if (datiCaricati.profili) {
+                        if (confirm("Attenzione: il caricamento di questo file sovrascriverà tutti i profili attuali. Vuoi procedere?")) {
+                            databaseProfili = datiCaricati.profili;
+                            profiloAttivoId = datiCaricati.profiloAttivo || Object.keys(databaseProfili)[0];
+                            
+                            statoApp = databaseProfili[profiloAttivoId].stato;
+                            listaFarmaci = databaseProfili[profiloAttivoId].farmaci;
+                            listaRicordi = databaseProfili[profiloAttivoId].ricordi;
+                            listaPesi = databaseProfili[profiloAttivoId].pesi || [];
+                            
+                            salvaDatabaseCompleto();
+                            applicaStatoAInterfaccia();
+                            alert("✔️ Backup Multi-Profilo ripristinato con successo!");
+                        }
+                    } else {
+                        alert("❌ Errore: Formato del file di backup non riconosciuto.");
+                    }
+                } catch (err) {
+                    alert("❌ Errore durante la lettura del file. Assicurati che sia un file .json valido.");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        };
+
+        // --- INTEGRAZIONE MICROFONO REALE (WEB SPEECH API) ---
+        const voiceBtn = document.getElementById('voiceBtn');
+        const demoTerminal = document.getElementById('demoTerminal');
+        const transcriptionText = document.getElementById('transcriptionText');
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        if (!SpeechRecognition) {
+            if (transcriptionText) transcriptionText.innerHTML = "Il browser non supporta il riconoscimento vocale.";
+        } else {
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'it-IT'; recognition.continuous = false; recognition.interimResults = false;
+
+            if (voiceBtn) {
+                voiceBtn.addEventListener('click', () => {
+                    try { recognition.start(); } catch (e) { console.log("Riconoscimento già avviato."); }
+                });
+            }
+
+            recognition.onstart = () => {
+                if (demoTerminal) demoTerminal.style.display = 'block';
+                if (transcriptionText) transcriptionText.innerHTML = '<i>Sto ascoltando... Parla ora!</i>';
+                if (voiceBtn) { voiceBtn.style.background = '#FEE2E2'; voiceBtn.style.color = '#DC2626'; }
+            };
+
+            recognition.onerror = (event) => { console.error(event.error); resetBottoneMicrofono(); };
+
+            recognition.onend = () => { resetBottoneMicrofono(); };
+
+            recognition.onresult = (event) => {
+                const fraseDetta = event.results[0][0].transcript;
+                const fraseMinuscola = fraseDetta.toLowerCase();
+                if (transcriptionText) transcriptionText.innerHTML = `"${fraseDetta}"<br><br><span style="color: var(--success); font-weight: bold;">✔️ Dati aggiornati e salvati!</span>`;
+                const oraAttuale = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+
+                // 1. Rilevamento Pasto / Latte
+                if (fraseMinuscola.includes('mangiat') || fraseMinuscola.includes('latte') || fraseMinuscola.includes('pasto') || fraseMinuscola.includes('poppat')) {
+                    const mlRilevati = fraseMinuscola.match(/\d+/); 
+                    const quantita = mlRilevati ? mlRilevati[0] + 'ml' : '140ml';
+                    statoApp.ultimoPasto = `${oraAttuale} (${quantita})`;
+                    aggiungiEventoCronologia('🍼', `Pasto / Latte (${quantita})`, oraAttuale);
+                }
+
+                // 2. Rilevamento Pannolino / Cambio
+                if (fraseMinuscola.includes('cambiat') || fraseMinuscola.includes('pannolin') || fraseMinuscola.includes('pipì') || fraseMinuscola.includes('pupu') || fraseMinuscola.includes('cacat')) {
+                    let conteggioAttuale = parseInt(statoApp.pannoliniModificati) || 4;
+                    conteggioAttuale += 1;
+                    statoApp.pannoliniModificati = `${conteggioAttuale} modificati (Ok)`;
+                    aggiungiEventoCronologia('💧', `Cambio pannolino (#${conteggioAttuale})`, oraAttuale);
+                }
+
+                // 3. Rilevamento Temperatura / Febbre
+                if (fraseMinuscola.includes('temperatura') || fraseMinuscola.includes('febbre') || fraseMinuscola.includes('gradi')) {
+                    let fraseNormalizzata = fraseMinuscola.replace(/\s+e\s+mezzo/g, '.5').replace(/\s+e\s+/g, '.').replace(',', '.');
+                    const matchTemperatura = fraseNormalizzata.match(/\d+(\.\d+)?/);
+                    let valoreTemperatura = "36.6";
+                    if (matchTemperatura) valoreTemperatura = matchTemperatura[0];
+                    statoApp.temperaturaBimbo = `${valoreTemperatura} °C (${oraAttuale})`;
+                    aggiungiEventoCronologia('🌡️', `Temperatura: ${valoreTemperatura} °C`, oraAttuale);
+
+                    const numTemp = parseFloat(valoreTemperatura);
+                    if (!isNaN(numTemp) && numTemp >= 34 && numTemp <= 43) {
+                        if (!statoApp.storicoTemperature) statoApp.storicoTemperature = [];
+                        const oggi = new Date();
+                        const giornoMese = oggi.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+                        statoApp.storicoTemperature.push({ data: `${giornoMese} ${oraAttuale}`, temp: numTemp });
+                    }
+                }
+
+                // 4. Rilevamento Farmaci via Voce
+                if (fraseMinuscola.includes('dato') || fraseMinuscola.includes('preso') || fraseMinuscola.includes('somministrato') || fraseMinuscola.includes('farmaco') || fraseMinuscola.includes('gocce')) {
+                    let nomeFarmacoTrovato = "Medicinale";
+                    if (fraseMinuscola.includes('tachipirina')) nomeFarmacoTrovato = "Tachipirina";
+                    else if (fraseMinuscola.includes('ditrevit') || fraseMinuscola.includes('vitamina')) nomeFarmacoTrovato = "Vitamina D3 (Ditrevit)";
+                    else if (fraseMinuscola.includes('sciroppo')) nomeFarmacoTrovato = "Sciroppo";
+                    else if (fraseMinuscola.includes('ferro')) nomeFarmacoTrovato = "Ferro Gocce";
+                    
+                    listaFarmaci.push({
+                        id: Date.now(),
+                        nome: nomeFarmacoTrovato,
+                        orario: oraAttuale,
+                        note: "Registrato via voce: '" + fraseDetta + "'"
+                    });
+                    localStorage.setItem('bimboSmart_farmaci', JSON.stringify(listaFarmaci));
+                }
+
+                applicaStatoAInterfaccia();
+                salvaStatoInLocale();
+            };
+        }
+
+        function resetBottoneMicrofono() {
+            if (voiceBtn) { voiceBtn.style.background = 'white'; voiceBtn.style.color = '#4F46E5'; }
+        }
+
+        // Primo avvio e attivazione immediata delle icone grafiche
+        applicaStatoAInterfaccia();
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    </script>
+</body>
+</html>
