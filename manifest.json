@@ -1,4 +1,5 @@
 {
+  "id": "bimbosmart-app",
   "name": "BimboSmart - Diario di Bordo AI",
   "short_name": "BimboSmart",
   "description": "Diario di bordo intelligente per neonati e bambini con assistente vocale e curve di crescita.",
@@ -9,16 +10,16 @@
   "theme_color": "#5B50EC",
   "icons": [
     {
-      "src": "https://flaticon.com",
-      "sizes": "192x192",
+      "src": "./icon-512.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://flaticon.com",
+      "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "maskable"
     }
   ]
 }
